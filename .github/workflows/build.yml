@@ -60,9 +60,8 @@ jobs:
             Write-Host "Versión ya publicada. Incrementa package.json para una nueva actualización."
             exit 0
           }
-          gh release create $tag --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "11 Records Intro Studio $version" --generate-notes --verify-tag=false
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $assets = Get-ChildItem dist -File | Where-Object { $_.Extension -in '.exe','.blockmap' -or $_.Name -eq 'latest.yml' }
           if (-not ($assets | Where-Object Name -eq 'latest.yml')) { throw 'No se generó latest.yml' }
-          gh release upload $tag @($assets.FullName) --repo "${{ github.repository }}"
+          $assetPaths = @($assets.FullName)
+          gh release create $tag @assetPaths --repo "${{ github.repository }}" --target "${{ github.sha }}" --title "11 Records Intro Studio $version" --generate-notes
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
