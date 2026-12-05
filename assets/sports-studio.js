@@ -14,7 +14,7 @@ function physics(start,velocity,spin,seconds,goal=false){
   const drag=ground?.6:.00036,mag=ground?[0,0,0]:mul(cross(w,v),.0024),speed=len(v);
   v[0]+=(mag[0]-drag*(ground?1:speed)*v[0])*h;v[2]+=(mag[2]-drag*(ground?1:speed)*v[2])*h;
   v[1]+=ground?0:(-1080+mag[1]-drag*speed*v[1])*h;
-  const prevX=p[0];for(let i=0;i<3;i++){p[i]+=v[i]*h;w[i]*=Math.exp(-.20*h);}if(goal&&!net&&prevX<310&&p[0]>=310&&p[1]<100-13.5&&Math.abs(p[2])<75-13.5){net=true;v[0]*=.18;v[1]*=.35;v[2]*=.35;}if(net&&p[0]>329){p[0]=329;v[0]=0;}
+  const prevX=p[0];for(let i=0;i<3;i++){p[i]+=v[i]*h;w[i]*=Math.exp(-.20*h);}if(goal&&!net){const bars=[[[310,0,-75],[310,100,-75]],[[310,0,75],[310,100,75]],[[310,100,-75],[310,100,75]]];for(const [a,b] of bars){const ab=sub(b,a),ap=sub(p,a),t=clamp(ap.reduce((n,x,i)=>n+x*ab[i],0)/len(ab)**2),nearest=add(a,mul(ab,t)),d=sub(p,nearest),distance=len(d);if(distance<r+2.4&&distance>1e-6){const normal=unit(d),speed=v.reduce((n,x,i)=>n+x*normal[i],0);if(speed<0)for(let i=0;i<3;i++)v[i]-=1.65*speed*normal[i];for(let i=0;i<3;i++)p[i]=nearest[i]+normal[i]*(r+2.41);}}}if(goal&&!net&&prevX<310&&p[0]>=310&&p[1]<100-13.5&&Math.abs(p[2])<75-13.5){net=true;v[0]*=.18;v[1]*=.35;v[2]*=.35;}if(net&&p[0]>329){p[0]=329;v[0]=0;}
   if(p[1]<r){p[1]=r;if(v[1]<-45){v[1]*=-.48;v[0]*=.85;v[2]*=.85;bounces++;}else v[1]=0;}
   if(ground){p[1]=r;v[1]=0;if(Math.hypot(v[0],v[2])<2){v[0]=0;v[2]=0;}}
   remaining-=h;
@@ -71,6 +71,7 @@ function makeFrame(s,t,X,ground,clip=null){
  return {...f,a:{...f.a,world:a},b:b?{...f.b,world:b}:null,ballWorld:ball,velocity,bounces,net,limbSpeed,impact,q,clip:!!inputClip};
 }
 function exportClip(s,X,ground,clip=null){return {schema:'11records-joints-v1',role:s.actor,action:s.action,frames:Array.from({length:121},(_,i)=>{const t=i/120,a=makeFrame(s,t,X,ground,clip).a.world;return {t,heading:a.heading,nodes:a.nodes};})};}
+function matchClip(clips,role,action,current){const target=current||S.actor(action,role,0,180),keys=['chest','head','RHip','RKnee','RAnkle','LHip','LKnee','LAnkle','RElbow','RWrist','LElbow','LWrist'];let best=null;for(const clip of clips.filter(c=>c.role===role&&c.action===action)){const a=clip.frames[0],b=clip.frames[1];let score=0;for(const k of keys){const u=sub(a.nodes[k],a.nodes.pelvis),v=sub(target.nodes[k],target.nodes.pelvis);score+=len(sub(u,v))**2;const velocity=mul(sub(b.nodes[k],a.nodes[k]),1/Math.max(.001,b.t-a.t));score+=.00015*len(velocity)**2;}score=Math.sqrt(score/keys.length);if(!best||score<best.score)best={clip,score};}return best;}
 function diagnostics(a){const lengths=[];for(const l of a.legs){lengths.push(Math.abs(len(sub(l.hip,l.knee))-52),Math.abs(len(sub(l.knee,l.ankle))-51));}for(const l of a.arms)lengths.push(Math.abs(len(sub(l.shoulder,l.elbow))-34),Math.abs(len(sub(l.elbow,l.wrist))-32));const com=add(mul(a.pelvis,.62),mul(a.chest,.38));return {maxBoneError:Math.max(...lengths),com,support:a.legs.map(l=>l.ankle[1]<12),minAnkle:Math.min(...a.legs.map(l=>l.ankle[1]))};}
-return {variants,names,segments,physics,validateClip,sampleClip,makeFrame,exportClip,diagnostics,edit};
+return {variants,names,segments,physics,validateClip,sampleClip,makeFrame,exportClip,diagnostics,edit,matchClip};
 });

@@ -1,0 +1,4 @@
+node_modules/
+dist/
+assets/pitch3d.bundle.js
+assets/vision-wasm/
