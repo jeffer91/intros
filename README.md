@@ -1,4 +1,4 @@
-# 11 Records — Intro Studio 0.5
+# 11 Records — Intro Studio 0.6
 
 Generador modular de piezas audiovisuales deportivas, gratuito y local. Negro, dorado y verde.
 
@@ -18,6 +18,9 @@ Importa MP3, WAV, M4A, OGG u otro formato que pueda decodificar Chromium (hasta 
  
 ## Motor visual articulado (0.5)
 El personaje usa un rig 2D por nodos con pelvis, torso, cuello, cabeza, hombros, codos, muñecas, manos, caderas, rodillas, tobillos y pies. La cinemática directa mantiene longitudes de hueso fijas; las poses clave se interpolan suavemente. Los nodos son internos y los cuerpos se rellenan con geometría curva, capas de ropa, iluminación, manos y botas. Cinco roles con 21 opciones en conjunto: futbolista, defensa, portero, árbitro y entrenador. Los duelos asignan poses distintas a ambos actores; el balón sigue una trayectoria vinculada a la patada o al guante. Los cinco escenarios se rediseñaron mediante ilustración procedural, perspectiva, iluminación, gradas y texturas, con fondos almacenados en caché. También se actualizaron fondos de marca para ending y cortinilla. No es captura de movimiento ni física 3D, por lo que los contactos son aproximaciones artísticas.
+ 
+## Fútbol y estilos (0.6)
+Cuatro estilos: silueta negra sólida sin líneas internas, anime, manga y realista deportivo semirrealista 2D (sustituye al neón). Los proyectos antiguos con neón se migran a realista al cargar. Se mantienen los identificadores de chilena de proyectos anteriores; bicicleta de regate es un movimiento diferente. El balón tiene radio 13,5 frente a 11 anterior. Hay 27 opciones por rol; se añaden gambeta, drible frente al rival, bicicleta, cabezazo, entrenamiento con conos y desvío con guantes. Las escenas futbolísticas usan trayectorias deterministas, contactos aproximados del rig, rotación y sombra del balón; IK de dos segmentos para apoyos y ajustes de alcance. Los guantes se dibujan con palma y muñequera. Los remates tienen un solo futbolista por defecto. La animación es ilustrada y no una simulación biomecánica completa, no captura de movimiento ni fotorrealismo. Las trayectorias de duelos antiguos y el contacto físico pueden requerir ajuste visual.
  
 ## Windows
 El proyecto Electron incluye el instalador NSIS, conversión MP4 H.264/AAC con FFmpeg y actualizador electron-updater. Para compilar localmente: instala Node.js 22, ejecuta npm install y npm run dist. El instalador quedará en dist si la compilación termina correctamente. El workflow de GitHub Actions valida Chromium, compila Windows y publica un release con el EXE y latest.yml. Si no se dispara por un commit, usa Actions → Validar y publicar Windows → Run workflow (main). Incrementa version en package.json para cada versión publicada. Las actualizaciones se buscan con el botón Actualizar, se descargan y solicitan reiniciar; solo funciona desde una instalación publicada. Las compilaciones sin certificado de firma pueden generar advertencias de Windows SmartScreen.
