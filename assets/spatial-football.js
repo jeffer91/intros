@@ -64,6 +64,13 @@ function actor(action,role,t,span,opts={}){
  const bike=action==='bicycle',header=action==='header';root[1]=curve(t,bike?[[0,94],[.19,78],[.39,140],[.55,157],[.75,82],[.87,30],[1,89]]:[[0,94],[.19,74],[.37,116],[.53,147],[.68,119],[.85,80],[1,94]]);lean=curve(t,bike?[[0,6],[.2,0],[.39,-65],[.55,-108],[.75,-83],[.87,-65],[1,0]]:header?[[0,0],[.35,-20],[.47,-28],[.55,22],[.68,18],[1,0]]:[[0,0],[.2,14],[.45,0],[.8,17],[1,0]])*D;
  for(let i=0;i<2;i++){const s=i===0?1:-1;let p=bike?curve(t,[[0,[s*12,-84,s*13]],[.2,[s*20,-65,s*13]],[.39,[s*35,-52,s*14]],[.55,[i===0?82:-40,i===0?-15:-68,s*14]],[.75,[s*32,-44,s*15]],[.87,[s*30,-10,s*15]],[1,[s*12,-80,s*13]]]):curve(t,[[0,[s*14,-85,s*13]],[.19,[s*20,-65,s*13]],[.48,[s*28,-67,s*13]],[.68,[s*18,-78,s*13]],[.85,[s*16,-70,s*13]],[1,[s*14,-85,s*13]]]);if(bike)p=pitch(p,lean);ankles[i]=add(root,yaw(p,heading));ankles[i][1]=Math.max(9,ankles[i][1]);support[i]=ankles[i][1]<9.1;feet[i]=bike?lean*.7:-.25;}
  hands=[[16,-14,38],[-17,-14,-38]];if(bike)hands=[[-18,-35,36],[-25,-22,-34]];headPitch=header?curve(t,[[0,0],[.44,-14],[.55,18],[1,0]])*D:0;
+  }else if(role==='keeper'&&action==='bike-keeper'){
+ const react=curve(t,[[0,0],[.645,0],[.675,.18],[.735,.68],[.79,1],[.88,.92],[1,.35]]);
+ const ready=curve(t,[[0,0],[.14,.18],[.45,.75],[.62,1],[.67,.5],[1,0]]);
+ heading=PI;root[1]=curve(t,[[0,88],[.50,84],[.65,76],[.70,94],[.75,91],[.81,42],[.89,38],[1,78]]);
+ lean=10*D;roll=62*D*react;twist=-9*D*react;grip=.12;
+ for(let i=0;i<2;i++){const sign=i===0?1:-1;ankles[i]=add(base,yaw([sign*11,9+(i===1?20:10)*react,sign*28-32*react],heading));support[i]=react<.1;feet[i]=-.18*react;}
+ hands=[[18+16*react,-24+26*react,31+34*react],[18+10*react,-24+18*react,-31+40*react]];pol=[[-.2,-1,.3],[-.2,-1,-.3]];look=-ready*8*D;
  }else if(role==='keeper'&&['save','dive','block','parry'].includes(action)){
  const block=action==='block',dive=!block,reach=curve(t,[[0,0],[.24,0],[.49,1],[.70,.86],[1,.12]]);base[0]+=span*.25*reach;base[2]+=dive?38*reach:0;root=add(base,[0,block?curve(t,[[0,83],[.25,76],[.5,92],[1,84]]):curve(t,[[0,84],[.23,72],[.48,119],[.68,67],[.83,31],[1,82]]),0]);lean=(dive?curve(t,[[0,14],[.23,7],[.49,63],[.68,66],[.83,55],[1,10]]):12)*D;roll=dive?18*D*reach:0;heading=(opts.heading||0)-.25;grip=curve(t,[[0,.15],[.48,.05],[.60,.85],[1,.65]]);
  for(let i=0;i<2;i++){const s=i===0?1:-1;const p=dive?pitch([s*25,-82,s*16],lean*.78):[s*21,9-root[1],s*17];ankles[i]=add(root,yaw(p,heading));ankles[i][1]=Math.max(9,ankles[i][1]);support[i]=ankles[i][1]<9.1;}
@@ -139,28 +146,28 @@ function passSequence(s,t,X,ground){
 
 // Dedicated bicycle-kick choreography. +X points to goal; the striker faces -X.
 // Angles are anatomical sagittal angles, not independent IK knee poles.
-const BIKE=Object.freeze({cross:.14,jump:.48,hit:.62,goal:.85,land:.79,corner:[FIELD.goalX-18,FIELD.ballRadius,FIELD.width/2-18],strikerX:FIELD.goalX-1080});
+const BIKE=Object.freeze({cross:.14,prepare:.34,jump:.48,hit:.62,goal:.735,land:.79,corner:[FIELD.goalX-18,FIELD.ballRadius,FIELD.width/2-18],strikerX:FIELD.goalX-1080});
 function bicycleActor(t){
  t=clamp(t);const D=PI/180,heading=PI;
- const K=(values)=>curve(t,values),root=[BIKE.strikerX+K([[0,-12],[.38,-12],[.48,0],[.62,53],[.79,121],[1,125]]),K([[0,109],[.38,109],[.46,91],[.50,115],[.56,161],[.62,169],[.69,120],[.79,41],[.87,40],[1,57]]),0];
- const lean=K([[0,0],[.39,0],[.46,-14],[.51,-32],[.56,-62],[.62,-86],[.69,-98],[.74,-104],[.79,-93],[.87,-69],[1,-40]])*D;
+ const K=(values)=>curve(t,values),root=[BIKE.strikerX+K([[0,-18],[.28,-18],[.34,-10],[.38,-12],[.44,-12],[.48,0],[.62,53],[.79,121],[1,125]]),K([[0,109],[.38,109],[.44,101],[.48,109],[.50,124],[.56,161],[.62,169],[.69,120],[.79,41],[.87,40],[1,57]]),0];
+ const lean=K([[0,0],[.32,1],[.41,8],[.44,10],[.48,-12],[.51,-32],[.56,-62],[.62,-86],[.69,-98],[.74,-104],[.79,-93],[.87,-69],[1,-40]])*D;
  const local=p=>yaw(p,heading),spine=local([Math.sin(lean),Math.cos(lean),0]),front=local([Math.cos(lean),-Math.sin(lean),0]),side=local([0,0,1]);
  const pelvis=root,chest=add(root,mul(spine,66)),neck=add(chest,mul(spine,12)),head=add(neck,mul(spine,21)),nodes={root:[root[0],0,0],pelvis,lumbar1:add(root,mul(spine,16)),lumbar2:add(root,mul(spine,33)),thorax:add(root,mul(spine,50)),chest,neck,head,jaw:add(head,add(mul(front,10),mul(spine,-12)))};
  const legs=[],arms=[],flexions=[],support=[];
  const thighs=[
- [[0,8],[.38,8],[.46,36],[.50,38],[.55,72],[.58,120],[.62,195],[.67,220],[.73,145],[.79,120],[.87,105],[1,85]],
- [[0,8],[.38,8],[.46,50],[.50,91],[.55,135],[.58,100],[.62,40],[.67,15],[.73,80],[.79,108],[.87,100],[1,95]]];
+ [[0,8],[.28,8],[.34,15],[.38,8],[.44,27],[.48,8],[.50,13],[.53,32],[.55,72],[.58,120],[.62,195],[.67,220],[.73,145],[.79,120],[.87,105],[1,85]],
+ [[0,8],[.30,8],[.34,13],[.38,8],[.44,27],[.48,60],[.50,106],[.55,135],[.58,100],[.62,40],[.67,15],[.73,80],[.79,108],[.87,100],[1,95]]];
  const bends=[
- [[0,16],[.38,16],[.46,61],[.50,75],[.55,98],[.58,72],[.62,9],[.67,30],[.73,85],[.79,90],[.87,75],[1,80]],
- [[0,16],[.38,16],[.46,77],[.50,78],[.55,84],[.58,75],[.62,63],[.67,43],[.73,75],[.79,96],[.87,80],[1,90]]];
+ [[0,16],[.34,23],[.38,16],[.44,54],[.48,12],[.50,26],[.53,61],[.55,98],[.58,72],[.62,9],[.67,30],[.73,85],[.79,90],[.87,75],[1,80]],
+ [[0,16],[.34,20],[.38,16],[.44,54],[.48,62],[.50,78],[.55,84],[.58,75],[.62,63],[.67,43],[.73,75],[.79,96],[.87,80],[1,90]]];
  for(let i=0;i<2;i++){const k=i?'L':'R',sign=i?-1:1,hip=add(root,mul(side,sign*12)),angle=K(thighs[i])*D,bend=clamp(K(bends[i]),5,120)*D;
  // Knee bends only backward relative to its own thigh; no sign flip near inversion.
- const dir=a=>local([Math.sin(a),-Math.cos(a),0]),knee=add(hip,mul(dir(angle),52)),ankle=add(knee,mul(dir(angle-bend),51)),toe=add(ankle,mul(dir(angle-bend+PI/2),20));
+ const dir=a=>local([Math.sin(a),-Math.cos(a),0]),knee=add(hip,mul(dir(angle),52)),ankle=add(knee,mul(dir(angle-bend),51)),toe=add(ankle,lerp(local([20,-4,0]),mul(dir(angle-bend+PI/2),20),E((t-.46)/.07)));
  legs.push({hip,knee,ankle,toe});flexions.push(bend/D);support.push(false);
  Object.assign(nodes,{[k+'Hip']:hip,[k+'Knee']:knee,[k+'Ankle']:ankle,[k+'Foot']:lerp(ankle,toe,.65),[k+'Toe']:toe,[k+'ThighTwist']:lerp(hip,knee,.5)});
  const clavicle=add(chest,mul(side,sign*9)),shoulder=add(chest,mul(side,sign*22));
  const reach=K([[0,.1],[.40,.25],[.51,.85],[.62,1],[.70,.7],[.79,.9],[1,.3]]);
- const handTarget=add(shoulder,add(mul(side,sign*(12+30*reach)),add(mul(spine,-35+15*reach),mul(front,-12-12*reach))));
+ const raise=i===1?K([[0,0],[.34,.05],[.42,.75],[.48,1],[.52,.9],[.57,.25],[.62,0],[1,0]]):K([[0,0],[.44,0],[.51,.30],[.62,0],[1,0]]);const handTarget=add(shoulder,add(mul(side,sign*(12+30*reach)),add(mul(spine,mix(-35+15*reach,48,raise)),mul(front,mix(-12-12*reach,14,raise)))));
  const a=ik(shoulder,handTarget,34,32,add(mul(front,-1),mul(spine,-.2))),hand=add(a.end,mul(unit(sub(a.end,a.joint)),7));arms.push({shoulder,elbow:a.joint,wrist:a.end,hand});
  Object.assign(nodes,{[k+'Clavicle']:clavicle,[k+'Shoulder']:shoulder,[k+'Elbow']:a.joint,[k+'Forearm']:lerp(a.joint,a.end,.5),[k+'Wrist']:a.end,[k+'Palm']:hand,[k+'ArmTwist']:lerp(shoulder,a.joint,.5)});
  const fd=unit(sub(hand,a.end));for(let f=0;f<5;f++){let p=add(hand,mul(side,(f-2)*2));for(let j=0;j<3;j++){p=add(p,add(mul(fd,2.8),mul(spine,-.6)));nodes[k+'Finger'+f+'_'+j]=p;}}
@@ -170,21 +177,22 @@ function bicycleActor(t){
  const lift=(t<.48? -min:Math.max(0,-min));
  if(Math.abs(lift)>1e-8){const seen=new Set();const shift=p=>{if(!seen.has(p)){seen.add(p);p[1]+=lift;}};for(const [k,p] of Object.entries(nodes))if(k!=='root')shift(p);for(const p of [pelvis,chest,neck,head,...legs.flatMap(Object.values),...arms.flatMap(Object.values)])shift(p);}
  legs.forEach((l,i)=>support[i]=Math.min(l.ankle[1]-9,l.toe[1]-6)<1.5);
- return {role:'player',action:'bicycle',t,root:nodes.root,pelvis,chest,neck,head,legs,arms,nodes,heading,lean,headPitch:0,look:0,support,grip:.3,flexions,faceForward:front,faceUp:spine,clothMotion:K([[0,.1],[.45,.2],[.56,.8],[.62,1],[.71,.75],[.83,.4],[1,.1]])};
+ return {role:'player',action:'bicycle',t,root:nodes.root,pelvis,chest,neck,head,legs,arms,nodes,heading,lean,headPitch:0,look:0,support,grip:.3,flexions,faceForward:unit(add(mul(front,Math.cos(K([[0,0],[.34,18],[.48,24],[.62,8],[.79,0],[1,0]])*D)),mul(spine,Math.sin(K([[0,0],[.34,18],[.48,24],[.62,8],[.79,0],[1,0]])*D)))),faceUp:unit(add(mul(spine,Math.cos(K([[0,0],[.34,18],[.48,24],[.62,8],[.79,0],[1,0]])*D)),mul(front,-Math.sin(K([[0,0],[.34,18],[.48,24],[.62,8],[.79,0],[1,0]])*D)))),clothMotion:K([[0,.1],[.45,.2],[.56,.8],[.62,1],[.71,.75],[.83,.4],[1,.1]])};
 }
 function bicycleTraining(s,t,X,ground){
  t=clamp(t);const F=FIELD,sc=Math.min(1.47,X/250),hit=BIKE.hit,kick=BIKE.cross,end=BIKE.goal,a=bicycleActor(t),h=bicycleActor(hit);
- const impact=add(h.legs[0].toe,[F.ballRadius,0,0]),target=[F.goalX+F.ballRadius+1,125,-90],start=BIKE.corner.slice(),heading=Math.atan2(impact[2]-start[2],impact[0]-start[0]);
+ const impact=add(h.legs[0].toe,[F.ballRadius,0,0]),target=[F.goalX+F.ballRadius+1,148,-310],start=BIKE.corner.slice(),heading=Math.atan2(impact[2]-start[2],impact[0]-start[0]);
  const getCorner=(q,base)=>actor('relay','player',q,205,{kick,heading,path:()=>base.slice()});
  const proto=getCorner(kick,[0,0,0]),offset=footContact(proto,0),spot=[start[0]-offset[0],0,start[2]-offset[2]],b=getCorner(t,spot);b.action='corner';b.clothMotion=.15+.55*Math.max(0,1-Math.abs(t-kick)/.13);
+ const keeperPath=q=>[F.goalX-72,0,curve(q,[[0,35],[.14,60],[.45,105],[.62,85],[.645,85],[.735,-18],[.79,-115],[.88,-130],[1,-125]])];const keeper=actor('bike-keeper','keeper',t,205,{heading:PI,path:keeperPath});
  const g=9.81*F.unitsPerMeter;
  const ballistic=(p0,p1,u,sec)=>{u=clamp(u);const dt=u*sec,vel=[(p1[0]-p0[0])/sec,(p1[1]-p0[1]+.5*g*sec*sec)/sec,(p1[2]-p0[2])/sec];return {p:[p0[0]+vel[0]*dt,p0[1]+vel[1]*dt-.5*g*dt*dt,p0[2]+vel[2]*dt],v:[vel[0],vel[1]-g*dt,vel[2]]};};
  let ball=start.slice(),velocity=null,net=false,event='corner-ready';
- if(t>=kick&&t<hit){const f=ballistic(start,impact,(t-kick)/(hit-kick),2.15);ball=f.p;velocity=f.v;event=t>=BIKE.jump?'jump':'cross-flight';}
- else if(t>=hit&&t<end){const f=ballistic(impact,target,(t-hit)/(end-hit),.57);ball=f.p;velocity=f.v;event='strike';}
+ if(t>=kick&&t<hit){const f=ballistic(start,impact,(t-kick)/(hit-kick),2.75);ball=f.p;velocity=f.v;event=t>=BIKE.jump?'jump':t>=BIKE.prepare?'pre-jump':'cross-flight';}
+ else if(t>=hit&&t<end){const f=ballistic(impact,target,(t-hit)/(end-hit),.32);ball=f.p;velocity=f.v;event='strike';}
  else if(t>=end){const u=(t-end)/(1-end);ball=[target[0]+75*(1-Math.exp(-4*u)),Math.max(F.ballRadius,target[1]*(1-u*u)),target[2]-18*u];net=true;event='goal';}
- const actors=[renderActor(a,sc,ground),renderActor(b,sc,ground)],rp=p=>{const z=project(p);return [z[0]*sc,ground+z[1]*sc];};
- return {a:actors[0],b:actors[1],actors,ball:rp(ball),ballWorld:ball,ballShadow:rp([ball[0],0,ball[2]]),radius:F.ballRadius*sc,angle:ball[0]/F.ballRadius,cones:[],floor:ground,event,impact:{t:hit,point:impact,part:'foot'},crossImpact:{t:kick,point:start},goalTarget:target,phase:['Córner','Centro','Salto y tijera','Remate','Gol y caída'],scale:sc,focus:t<.20?1:0,trainingBicycle:true,velocity,net,bounces:0,limbSpeed:null,playerContact:false,clip:false,q:t,light:.16+.84*E(t/.65)};
+ const actors=[renderActor(a,sc,ground),renderActor(b,sc,ground),renderActor(keeper,sc,ground)],rp=p=>{const z=project(p);return [z[0]*sc,ground+z[1]*sc];};
+ return {a:actors[0],b:actors[1],c:actors[2],actors,ball:rp(ball),ballWorld:ball,ballShadow:rp([ball[0],0,ball[2]]),radius:F.ballRadius*sc,angle:ball[0]/F.ballRadius,cones:[],floor:ground,event,impact:{t:hit,point:impact,part:'foot'},crossImpact:{t:kick,point:start},goalTarget:target,phase:['Córner','Centro','Preparación','Salto y tijera','Remate','Gol y caída'],scale:sc,focus:t<.20?1:t>=BIKE.goal?2:0,trainingBicycle:true,velocity,net,bounces:0,limbSpeed:null,playerContact:false,clip:false,q:t,light:.24+.76*E(t/.65)};
 }
 
 return {FIELD,BIKE,bicycleActor,bicycleTraining,goalAction,fieldLayout,actions,phaseNames,actor,scene,passSequence,ik,project,footContact,handContact};

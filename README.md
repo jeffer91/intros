@@ -56,6 +56,9 @@ Se bloquean las otras jugadas y se retiran sus controles de la interfaz; el cód
 ### 0.11.1
 Ajuste de la caída con piernas recogidas, bandera y arco de esquina, focos exteriores con emisión progresiva. Las pruebas comprueban también la altura del tronco al aterrizar.
 
+### 0.11.2
+Público distribuido de forma determinista por los cuatro lados desde el primer fotograma, preparación breve de rodillas y brazo elevado, pierna guía primero y golpeo después. Portero con reacción tardía y alcance lateral; centro bombeado y disparo con distintas velocidades y tiempos de vuelo. La coreografía del gol se fija de antemano, no es un partido simulado.
+
 ## Windows
 El proyecto Electron incluye el instalador NSIS, conversión MP4 H.264/AAC con FFmpeg y actualizador electron-updater. Para compilar localmente: instala Node.js 22, ejecuta npm install y npm run dist. El instalador quedará en dist si la compilación termina correctamente. El workflow de GitHub Actions valida Chromium, compila Windows y publica un release con el EXE y latest.yml. Si no se dispara por un commit, usa Actions → Validar y publicar Windows → Run workflow (main). Incrementa version en package.json para cada versión publicada. Las actualizaciones se buscan con el botón Actualizar, se descargan y solicitan reiniciar; solo funciona desde una instalación publicada. Las compilaciones sin certificado de firma pueden generar advertencias de Windows SmartScreen.
 
