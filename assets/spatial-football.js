@@ -8,6 +8,9 @@ const PI=Math.PI,D=PI/180,clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),mix=(a,b,
 const yaw=(p,a)=>[p[0]*Math.cos(a)-p[2]*Math.sin(a),p[1],p[0]*Math.sin(a)+p[2]*Math.cos(a)],pitch=(p,a)=>[p[0]*Math.cos(a)+p[1]*Math.sin(a),-p[0]*Math.sin(a)+p[1]*Math.cos(a),p[2]];
 function curve(t,keys){t=clamp(t);let i=1;while(i<keys.length-1&&t>keys[i][0])i++;const a=keys[i-1],b=keys[i],f=E((t-a[0])/(b[0]-a[0]));return Array.isArray(a[1])?lerp(a[1],b[1],f):mix(a[1],b[1],f);}
 function ik(root,target,l1,l2,pole){const d0=sub(target,root),u=unit(d0,[0,-1,0]),d=clamp(len(d0),Math.abs(l1-l2)+.01,l1+l2-.01),along=(l1*l1-l2*l2+d*d)/(2*d);let v=sub(pole,mul(u,dot(pole,u)));if(len(v)<.001)v=sub([0,0,1],mul(u,u[2]));v=unit(v,[1,0,0]);return {joint:add(root,add(mul(u,along),mul(v,Math.sqrt(Math.max(0,l1*l1-along*along))))),end:add(root,mul(u,d))};}
+const FIELD=Object.freeze({unitsPerMeter:120,length:12600,width:8160,goalX:600,goalWidth:878.4,goalHeight:292.8,goalDepth:240,postRadius:6,ballRadius:13.5,penaltyArea:1980,goalArea:660,penaltyMark:1320,centerRadius:1098,lineWidth:12});
+const goalAction=(role,action)=>role==='keeper'&&['save','dive','block','parry'].includes(action)||['shoot','header','bicycle','volley'].includes(action);
+function fieldLayout(role,action){const nearGoal=goalAction(role,action),xMax=nearGoal?FIELD.goalX:FIELD.length/2,zMin=nearGoal?-FIELD.width/2:-1000;return {xMin:xMax-FIELD.length,xMax,zMin,zMax:zMin+FIELD.width,cx:xMax-FIELD.length/2,cz:zMin+FIELD.width/2,nearGoal};}
 const actions={player:['run','dribble','feint','takeon','stepover','shoot','pass','volley','bicycle','header','training','celebrate','jump'],keeper:['save','dive','block','parry','jump'],defender:['mark','block','slide','jump'],referee:['walk','card','whistle'],coach:['walk','signal','celebrate']};
 const phaseNames={
  run:['Apoyo','Impulso','Vuelo','Apoyo contrario'],dribble:['Carrera','Toque','Rodadura','Toque contrario'],feint:['Aproximación','Amague','Recorte','Aceleración'],takeon:['Aproximación','Engaño','Superación','Salida'],stepover:['Aproximación','Pie rodea el balón','Apoyo exterior','Salida'],shoot:['Aproximación','Pie de apoyo','Armado','Impacto','Seguimiento'],pass:['Aproximación','Orientación','Toque interior','Seguimiento'],volley:['Ajuste','Preparación','Golpeo en el aire','Recuperación'],bicycle:['Preparación','Salto','Tijera','Impacto','Caída'],header:['Preparación','Impulso','Arqueo','Contacto','Caída'],training:['Conducción','Giro','Conducción','Giro'],celebrate:['Preparación','Brazos arriba','Celebración','Recuperación'],jump:['Flexión','Impulso','Vuelo','Aterrizaje'],save:['Preparación','Impulso','Alcance','Captura','Caída'],dive:['Preparación','Impulso lateral','Estirada','Captura','Caída'],block:['Preparación','Extensión','Bloqueo','Recogida'],parry:['Preparación','Impulso','Contacto','Desvío','Caída'],mark:['Apoyo','Paso lateral','Apoyo contrario'],slide:['Carrera','Descenso','Deslizamiento','Despeje','Recuperación'],walk:['Apoyo','Paso','Apoyo contrario'],card:['Preparación','Elevación','Tarjeta','Descenso'],whistle:['Preparación','Mano a boca','Silbato','Descenso'],signal:['Preparación','Señalar','Mantener','Descenso']};
@@ -42,6 +45,14 @@ function actor(action,role,t,span,opts={}){
  const g0=gait(t,path,6,1),g1=gait(t,path,6,-1);ankles=[g0.foot,g1.foot];feet=[g0.fp,g1.fp];support=[g0.stance,g1.stance];
  if(t>=.34&&t<=.66){const u=E((t-.34)/.32),plant=add(path(.43),[-8,9,-17]);ankles[1]=plant;support[1]=true;const sweep=action==='stepover'?[-5+37*Math.sin(PI*u),9+31*Math.sin(PI*u),-25+54*u]:[mix(-14,32,u),9+9*Math.sin(PI*u),mix(-20,29,u)];ankles[0]=add(base,yaw(sweep,heading));support[0]=false;feet[0]=-.2*Math.sin(PI*u);}
  hands=[[22,-30,35],[-15,-26,-35]];look=10*D;
+  }else if(action==='relay'){
+ // A stationary, balanced reception and pass, with explicit timing for each player.
+ const receive=opts.receive??-1,kick=opts.kick??-1,turn=opts.turn??receive+.08;
+ const pulse=(at,w)=>at<0?0:Math.max(0,1-Math.abs(t-at)/w);
+ const rec=pulse(receive,.12),strike=pulse(kick,.105),pre=pulse(kick-.075,.065),follow=pulse(kick+.055,.075);
+ heading=opts.inHeading===undefined?heading:mix(opts.inHeading,opts.outHeading,E((t-turn+.055)/.11));
+ root[1]=94-5*rec-3*strike;lean=(5+6*rec+12*strike-7*pre)*D;twist=(12*strike-15*pre)*D;roll=-5*strike*D;
+ ankles=[add(base,yaw([12+28*strike+17*rec-33*pre+15*follow,9+10*pre+7*follow,14],heading)),add(base,yaw([-9,9,-14],heading))];feet=[.1*strike,0];support=[!strike&&!pre&&!follow,true];hands=[[12+10*rec,-29,28],[-12-13*strike,-31,-31]];look=8*D;
  }else if(['shoot','pass','volley'].includes(action)){
  root[1]=curve(t,[[0,92],[.39,94],[.55,91],[.72,92],[1,94]]);lean=curve(t,[[0,15],[.40,3],[.49,-10],[.57,8],[.76,25],[1,7]])*D;twist=curve(t,[[0,0],[.42,-25],[.57,18],[.8,6],[1,0]])*D;
  if(t<.36){for(let i=0;i<2;i++){const g=gait(t,path,6,i===0?1:-1);ankles[i]=g.foot;feet[i]=g.fp;support[i]=g.stance;}}
@@ -86,12 +97,12 @@ function scene(s,t,X,ground){
  if(['run','dribble','training'].includes(action)&&role==='player'){
  const N=6,idx=Math.min(N-1,Math.floor(t*N)),u=t*N-idx,contact=k=>footContact(at(k/N),k%2);const p=contact(idx),n=contact(idx+1);ball=lerp(p,n,1-(1-u)**2);event='roll';if(action==='training')for(let j=0;j<4;j++)cones.push({world:[mix(-span*.65,span*.72,j/3),0,0]});
  }else if(['feint','takeon','stepover'].includes(action)){
- const hit=.60,contact=footContact(at(hit),0),start=footContact(at(0),0),pre=footContact(at(.34),0),end=footContact(at(1),1);if(t<.34)ball=lerp(start,pre,E(t/.34));else if(t<hit)ball=lerp(pre,contact,E((t-.34)/(hit-.34)));else ball=lerp(contact,end,1-(1-(t-hit)/(1-hit))**2);impact={t:hit,point:contact,part:'foot'};event=t>=hit?'cut':'feint';
+ const hit=.60,contact=footContact(at(hit),0),start=footContact(at(0),0),pre=footContact(at(.34),0),end=footContact(at(1),1);if(t<.34)ball=lerp(start,pre,E(t/.34));else if(t<hit)ball=lerp(pre,contact,E((t-.34)/(hit-.34)));else ball=lerp(contact,end,1-(1-(t-hit)/(1-hit))**2);if(t>.76){const front=yaw([38,0,5],a.heading),target=[a.pelvis[0]+front[0],FIELD.ballRadius,a.pelvis[2]+front[2]];ball=lerp(ball,target,E((t-.76)/.18));}impact={t:hit,point:contact,part:'foot'};event=t>=hit?'cut':'feint';
  if(action==='takeon'||s.opponent==='defender'||s.opponent==='player'){const reaction=q=>curve(q,[[0,[span*.10,0,9]],[.40,[span*.06,0,-12]],[.60,[span*.10,0,-42]],[1,[span*.28,0,-47]]]);b=actor('mark',s.opponent==='player'?'player':'defender',t,span,{path:reaction,heading:PI,steps:4});}
  }else if(['shoot','pass','volley','bicycle','header'].includes(action)){
  const hit=action==='bicycle'?.55:.55,h=at(hit);let p=action==='header'?add(h.head,yaw([19,9,0],h.heading)):['bicycle','volley'].includes(action)?add(h.legs[0].toe,[9,0,0]):footContact(h,0);if(['shoot','pass'].includes(action))p[1]=13.5;
  if(t<hit)ball=['shoot','pass'].includes(action)?p.slice():flight([p[0]-span*.7,action==='header'?92:52,p[2]-8],p,t/hit,60);else ball=flight(p,[span*1.45,13.5,p[2]+(action==='header'?15:0)],(t-hit)/(1-hit),action==='shoot'?64:40);impact={t:hit,point:p,part:action==='header'?'head':'foot'};event=t>=hit?'strike':'approach';
- if(action==='shoot'&&s.opponent==='keeper')b=actor('save','keeper',E((t-.47)/.53),span,{path:()=>[span*.95,0,-30],heading:PI});
+ if(action==='shoot'&&s.opponent==='keeper')b=actor('save','keeper',E((t-.47)/.53),span,{path:()=>[FIELD.goalX-120,0,-30],heading:PI});
  }else if(role==='keeper'&&['save','dive','block','parry'].includes(action)){
  const hit=.49,p=handContact(at(hit));ball=t<hit?flight([span*1.3,75,0],p,t/hit,18):action==='parry'?flight(p,[span*1.42,36,-28],(t-hit)/(1-hit),55):handContact(a);impact={t:hit,point:p,part:'gloves'};event=t>=hit?(action==='parry'?'parry':'catch'):'incoming';
  }else if(action==='slide'){
@@ -109,5 +120,21 @@ function scene(s,t,X,ground){
  const rp=p=>{const v=project(p);return [v[0]*sc,ground+v[1]*sc];};
  return {a:renderActor(a,sc,ground),b:b?renderActor(b,sc,ground):null,ball:ball?rp(ball):null,ballWorld:ball,ballShadow:ball?rp([ball[0],0,ball[2]]):null,radius,angle:ball?ball[0]/13.5+ball[2]/30:0,cones:cones.map(c=>{const p=rp(c.world);return{x:p[0],y:p[1]}}),floor:ground,event,impact,phase:phaseNames[action]||[],scale:sc};
 }
-return {actions,phaseNames,actor,scene,ik,project,footContact,handContact};
+function passSequence(s,t,X,ground){
+ t=clamp(t);const sc=Math.min(1.47,X/250),radius=FIELD.ballRadius*sc,wall=s.sequence==='wall';
+ const spots=[[-245,0,-90],[0,0,75],[265,0,-75]],angle=(a,b)=>Math.atan2(b[2]-a[2],b[0]-a[0]),ab=angle(spots[0],spots[1]),bc=angle(spots[1],wall?spots[0]:spots[2]),ba=angle(spots[1],spots[0]),cb=angle(spots[2],spots[1]);
+ const times={kick1:.22,receive1:.41,kick2:.63,receive2:.84};
+ const actorAt=(i,q)=>{const opts=i===0?{kick:times.kick1,receive:wall?times.receive2:-1,heading:ab}:i===1?{receive:times.receive1,kick:times.kick2,inHeading:ba,outHeading:bc,turn:.50}: {receive:times.receive2,heading:cb};return actor('relay','player',q,205,{...opts,path:()=>spots[i].slice()});};
+ const actors=[actorAt(0,t),actorAt(1,t),...(wall?[]:[actorAt(2,t)])],receiver=wall?0:2,foot=(i,q)=>footContact(actorAt(i,q),0),p1=foot(0,times.kick1),p2=foot(1,times.receive1),p3=foot(1,times.kick2),p4=foot(receiver,times.receive2);
+ const roll=(p,q,u)=>lerp(p,q,1-(1-clamp(u))**1.35);
+ let ball,focus=0,event='control',owner=0;
+ if(t<times.kick1)ball=foot(0,t);
+ else if(t<times.receive1){ball=roll(p1,p2,(t-times.kick1)/(times.receive1-times.kick1));focus=1;owner=null;event='pass-flight';}
+ else if(t<times.kick2){ball=foot(1,t);focus=1;owner=1;event='receive';}
+ else if(t<times.receive2){ball=roll(p3,p4,(t-times.kick2)/(times.receive2-times.kick2));focus=receiver;owner=null;event='pass-flight';}
+ else{ball=foot(receiver,t);focus=receiver;owner=receiver;event='receive';}
+ const projected=actors.map(a=>renderActor(a,sc,ground));const rp=p=>{const v=project(p);return [v[0]*sc,ground+v[1]*sc];};
+ return {a:projected[0],b:projected[1],c:projected[2]||null,actors:projected,ball:rp(ball),ballWorld:ball,ballShadow:rp([ball[0],0,ball[2]]),radius,angle:ball[0]/FIELD.ballRadius,cones:[],floor:ground,event,impact:null,phase:['Control inicial','Primer pase','Recepción y giro','Segundo pase','Control final'],scale:sc,focus,owner,sequence:wall?'wall':'relay',contacts:[{t:times.kick1,actor:0,point:p1},{t:times.receive1,actor:1,point:p2},{t:times.kick2,actor:1,point:p3},{t:times.receive2,actor:receiver,point:p4}]};
+}
+return {FIELD,goalAction,fieldLayout,actions,phaseNames,actor,scene,passSequence,ik,project,footContact,handContact};
 });
