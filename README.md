@@ -1,4 +1,4 @@
-# 11 Records — Intro Studio 0.3
+# 11 Records — Intro Studio 0.4
 
 Generador modular de piezas audiovisuales deportivas, gratuito y local. Negro, dorado y verde.
 
@@ -13,6 +13,9 @@ Descarga [main.zip](https://github.com/jeffer91/intros/archive/refs/heads/main.z
 
 Los selectores cambian según el modo. Siete configuraciones rápidas, 2–30 segundos, horizontal/vertical/cuadrado, HD/FHD/4K y solicitud de 30/60 FPS. Vista previa, biblioteca y proyectos (guardar, actualizar, nuevo, duplicar, eliminar, importar/exportar JSON).
 
+## Música propia (0.4)
+Importa MP3, WAV, M4A, OGG u otro formato que pueda decodificar Chromium (hasta 50 MB y 15 minutos). La selección automática compara energía RMS y cambios de energía para elegir un fragmento del tamaño del video y aproximar un impacto a la animación; no identifica semánticamente coros ni garantiza un ajuste musical perfecto. En endings prioriza una sección sostenida. Puedes modificar el inicio en modo manual y el volumen, escuchar la vista previa y exportar con la música integrada. Si la canción es más corta que el video, se repite; se aplican fundidos breves. El archivo se mantiene en memoria durante la sesión, no se incluye en proyectos ni respaldos JSON; vuelve a importarlo al reabrir. Usa música con los derechos adecuados para YouTube.
+ 
 ## Windows
 El proyecto Electron incluye el instalador NSIS, conversión MP4 H.264/AAC con FFmpeg y actualizador electron-updater. Para compilar localmente: instala Node.js 22, ejecuta npm install y npm run dist. El instalador quedará en dist si la compilación termina correctamente. El workflow de GitHub Actions valida Chromium, compila Windows y publica un release con el EXE y latest.yml. Si no se dispara por un commit, usa Actions → Validar y publicar Windows → Run workflow (main). Incrementa version en package.json para cada versión publicada. Las actualizaciones se buscan con el botón Actualizar, se descargan y solicitan reiniciar; solo funciona desde una instalación publicada. Las compilaciones sin certificado de firma pueden generar advertencias de Windows SmartScreen.
 
