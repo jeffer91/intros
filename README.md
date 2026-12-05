@@ -1,4 +1,4 @@
-# 11 Records — Intro Studio 0.4
+# 11 Records — Intro Studio 0.5
 
 Generador modular de piezas audiovisuales deportivas, gratuito y local. Negro, dorado y verde.
 
@@ -15,6 +15,9 @@ Los selectores cambian según el modo. Siete configuraciones rápidas, 2–30 se
 
 ## Música propia (0.4)
 Importa MP3, WAV, M4A, OGG u otro formato que pueda decodificar Chromium (hasta 50 MB y 15 minutos). La selección automática compara energía RMS y cambios de energía para elegir un fragmento del tamaño del video y aproximar un impacto a la animación; no identifica semánticamente coros ni garantiza un ajuste musical perfecto. En endings prioriza una sección sostenida. Puedes modificar el inicio en modo manual y el volumen, escuchar la vista previa y exportar con la música integrada. Si la canción es más corta que el video, se repite; se aplican fundidos breves. El archivo se mantiene en memoria durante la sesión, no se incluye en proyectos ni respaldos JSON; vuelve a importarlo al reabrir. Usa música con los derechos adecuados para YouTube.
+ 
+## Motor visual articulado (0.5)
+El personaje usa un rig 2D por nodos con pelvis, torso, cuello, cabeza, hombros, codos, muñecas, manos, caderas, rodillas, tobillos y pies. La cinemática directa mantiene longitudes de hueso fijas; las poses clave se interpolan suavemente. Los nodos son internos y los cuerpos se rellenan con geometría curva, capas de ropa, iluminación, manos y botas. Cinco roles con 21 opciones en conjunto: futbolista, defensa, portero, árbitro y entrenador. Los duelos asignan poses distintas a ambos actores; el balón sigue una trayectoria vinculada a la patada o al guante. Los cinco escenarios se rediseñaron mediante ilustración procedural, perspectiva, iluminación, gradas y texturas, con fondos almacenados en caché. También se actualizaron fondos de marca para ending y cortinilla. No es captura de movimiento ni física 3D, por lo que los contactos son aproximaciones artísticas.
  
 ## Windows
 El proyecto Electron incluye el instalador NSIS, conversión MP4 H.264/AAC con FFmpeg y actualizador electron-updater. Para compilar localmente: instala Node.js 22, ejecuta npm install y npm run dist. El instalador quedará en dist si la compilación termina correctamente. El workflow de GitHub Actions valida Chromium, compila Windows y publica un release con el EXE y latest.yml. Si no se dispara por un commit, usa Actions → Validar y publicar Windows → Run workflow (main). Incrementa version en package.json para cada versión publicada. Las actualizaciones se buscan con el botón Actualizar, se descargan y solicitan reiniciar; solo funciona desde una instalación publicada. Las compilaciones sin certificado de firma pueden generar advertencias de Windows SmartScreen.
