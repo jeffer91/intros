@@ -47,7 +47,7 @@ function sampleClip(clip,t,a){
 }
 function clock(t,variant){if(variant==='quick')return t+.16*Math.sin(Math.PI*t);if(variant==='controlled')return t-.13*Math.sin(Math.PI*t);return t;}
 function makeFrame(s,t,X,ground,clip=null){
- if(s.actor==='player'&&s.action==='pass'&&['relay','wall'].includes(s.sequence)&&!(clip&&clip.role===s.actor&&clip.action===s.action)){const q=clamp(clock(t,s.variant)),f=S.passSequence(s,q,X,ground);return {...f,q,velocity:null,limbSpeed:null,bounces:0,net:false,playerContact:false,clip:false};}
+ if(s.actor==='player'&&s.action==='pass'&&['relay','wall'].includes(s.sequence)&&!(clip&&clip.role===s.actor&&clip.action===s.action)){const q=clamp(clock(t,s.variant)),f=S.passSequence(s,q,X,ground);if(s.variant==='left'){const flip=p=>[p[0],p[1],-p[2]];for(const actor of f.actors){mapWorld(actor.world,flip);actor.world.heading=-actor.world.heading;}f.ballWorld=flip(f.ballWorld);f.contacts=f.contacts.map(c=>({...c,point:flip(c.point)}));}return {...f,q,velocity:null,limbSpeed:null,bounces:0,net:false,playerContact:false,clip:false};}
  const q=clamp(clock(t,s.variant)),f=S.scene(s,q,X,ground),a=f.a.world,b=f.b?.world;
  const mode=s.variant||'classic',mirror=mode==='left',wide=mode==='wide',compact=mode==='compact',trans=p=>[p[0],p[1],p[2]*(mirror?-1:1)];
  const inputClip=clip&&clip.role===s.actor&&clip.action===s.action;

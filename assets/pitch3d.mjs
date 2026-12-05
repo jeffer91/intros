@@ -68,7 +68,7 @@ function cameraFor(e,s,frame,w,h){
  if(mode==='cinematic'||mode==='track'){
  az=cut?mix(-.58,.72,E(q)):mix(-.50,.28,E(q));distance=cut?600+70*Math.sin(Math.PI*q):650-80*Math.sin(Math.PI*q);elev=.12+.06*Math.sin(Math.PI*q);
  if(passing){const seq=frame.contacts,first=seq[0].t,receive=seq[1].t,second=seq[2].t,last=seq[3].t;const f1=E((q-first+.035)/(receive-first+.09)),f2=E((q-second+.035)/(last-second+.09)),from=actors[0].world.pelvis,mid=actors[1].world.pelvis,end=actors[frame.sequence==='wall'?0:2].world.pelvis;const focus2=lerp(lerp(from,mid,f1),end,f2);target=[mix(focus2[0],b[0],.30),86,mix(focus2[2],b[2],.30)];distance=710+140*Math.sin(Math.PI*f1)+120*Math.sin(Math.PI*f2);az=mix(-.5,.45,E(q));}
- if(strike){const u=E((q-hit+.055)/.22);target=[mix(a[0]*.85+b[0]*.15,b[0],u),mix(96,Math.max(38,Math.min(120,b[1])),u),mix(a[2],b[2],u)];az=mix(-.65,-1.05,u);distance=mix(610,900,u);elev=mix(.13,.09,u);if(mode==='cinematic'&&q>hit+.22){const v=E((q-hit-.22)/.20);target=lerp(target,[mix(b[0],F.goalX,.38),100,b[2]*.55],v);az=mix(az,-.78,v);distance=mix(distance,980,v);}}
+ if(strike){const u=E((q-hit+.055)/.22);target=[mix(a[0]*.85+b[0]*.15,b[0],u),mix(96,Math.max(38,Math.min(120,b[1])),u),mix(a[2],b[2],u)];az=mix(-.65,-1.05,u);distance=mix(610,900,u);elev=mix(.13,.09,u);if(mode==='cinematic'&&q>hit+.25){target=[mix(b[0],F.goalX,.45),Math.max(82,Math.min(155,b[1]+40)),b[2]*.55];az=-.65+.30*E((q-hit-.25)/.18);distance=960-120*E((q-hit-.25)/.18);elev=.16;}}
  if(s.actor==='keeper'&&goal){target=[mix(focus[0],b[0],.35),95,mix(focus[2],b[2],.45)];az=mix(-.85,-.30,E(q));distance=710;}
  }else if(mode==='orbit'){az=-.75+1.55*E(q);distance=690;}
  else if(mode==='front'){az=1.18;distance=730;}else if(mode==='reverse'){az=-.95;distance=740;}
@@ -76,7 +76,7 @@ function cameraFor(e,s,frame,w,h){
  else if(mode==='detail'){target=[mix(focus[0],b[0],.70),Math.max(40,Math.min(95,b[1]+40)),mix(focus[2],b[2],.70)];az=-.40+.40*E(q);distance=420;fov=34;}
  else if(mode==='zoom'){distance=730-160*E(q);az=-.25+.30*E(q);}
  else if(mode==='fixed'){target=[goal&&s.actor==='keeper'?F.goalX-150:0,95,0];distance=960;az=-.32;}
- if(w<h){distance*=1.16;fov+=5;}
+ if(w<h){distance*=1.35;fov+=5;}
  // Stay near the field and above the turf; the camera never traverses stadium structures.
  const pos=[target[0]+Math.sin(az)*distance,Math.max(45,target[1]+distance*elev),target[2]+Math.cos(az)*distance];
  e.camera.position.set(...pos);e.camera.fov=fov;e.camera.aspect=w/h;e.camera.lookAt(...target);e.camera.updateProjectionMatrix();
