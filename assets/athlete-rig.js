@@ -53,8 +53,6 @@ const tracks={
  block:seq('ready','squat','block','block','ready'),
  slide:seq('runA','plant','slide','slide','land','ready'),
  mark:seq('ready','block','ready','block','ready'),
- collision:seq('runA','ready','block','hit','land','ready'),
- elbow:seq('runA','ready','elbow','elbow','follow','ready'),
  recoil:seq('runA','ready','hit','hit','land','ready'),
  celebrate:seq('idle','squat','celebrate','celebrate','idle'),
  card:seq('idle','signal','card','card','idle'),
@@ -76,7 +74,7 @@ Object.assign(tracks,{
  block:[[0,P.ready],[.24,P.squat],[.48,P.keeperReach],[.7,P.keeperHold],[1,P.ready]],
  parry:[[0,P.ready],[.24,P.squat],[.48,P.keeperReach],[.7,P.dive],[1,P.land]],
 });
-const roleActions={player:['run','dribble','feint','takeon','stepover','shoot','bicycle','header','training','celebrate','jump'],keeper:['save','dive','block','parry','jump'],defender:['mark','block','slide','collision','jump'],referee:['walk','card','whistle'],coach:['walk','signal','celebrate']};
+const roleActions={player:['run','dribble','feint','takeon','stepover','shoot','bicycle','header','training','celebrate','jump'],keeper:['save','dive','block','parry','jump'],defender:['mark','block','slide','jump'],referee:['walk','card','whistle'],coach:['walk','signal','celebrate']};
 function sample(action,q,phase=0){const track=tracks[action]||tracks.run;let t=['run','dribble','training','walk','mark'].includes(action)?((phase/(2*PI))%1+1)%1:clamp(q);let i=1;while(i<track.length-1&&t>track[i][0])i++;const [a,p]=track[i-1],[b,r]=track[i];const u=smooth(clamp((t-a)/(b-a)));return p.map((v,k)=>mix(v,r[k],u));}
 function add(p,len,angle){return [p[0]+len*Math.sin(angle*rad),p[1]+len*Math.cos(angle*rad)];}
 function shift(p,x,y){return [p[0]+x,p[1]+y];}
@@ -120,7 +118,7 @@ function draw(c,opts){
  bone(l.hip,thighEnd,16,13,p.shorts);bone(thighEnd,l.knee,12,8.6,coach?p.shorts:p.skin);
  ellipse(c,l.knee[0],l.knee[1],8.4,8.4,coach?p.shorts[1]:p.skin[1]);
  const sockTop=[mix(l.knee[0],l.ankle[0],.26),mix(l.knee[1],l.ankle[1],.26)];bone(l.knee,sockTop,8.8,10,coach?p.shorts:p.skin);bone(sockTop,l.ankle,10,5.8,coach?p.shorts:p.sock);
- c.save();c.translate(...l.ankle);c.rotate(-.04);shape(c,[[-7,-7],[5,-7],[10,-2],[24,1],[27,5],[23,9],[-8,9],[-11,5]],p.shoe,p.edge);
+ c.save();c.translate(...l.ankle);c.rotate(Math.atan2(l.toe[1]-l.ankle[1],l.toe[0]-l.ankle[0])-.24);shape(c,[[-7,-7],[5,-7],[10,-2],[24,1],[27,5],[23,9],[-8,9],[-11,5]],p.shoe,p.edge);
  if(!sil){c.fillStyle=p.rim;c.globalAlpha*=.85;c.fillRect(-7,7,29,2);if(!coach)for(let i=0;i<3;i++)c.fillRect(i*9-4,9,4,2);}c.restore();c.restore();}
  function arm(a,far){c.save();if(far&&!sil)c.globalAlpha*=.90;
  const sleeve=[mix(a.shoulder[0],a.elbow[0],.34),mix(a.shoulder[1],a.elbow[1],.34)];
@@ -128,7 +126,7 @@ function draw(c,opts){
  if(role==='keeper'){const gcol=sil?p.sock:['#f5f7ed','#cad8d6','#596b70'];bone(a.wrist,a.hand,8,9,gcol);c.save();c.translate(...a.hand);c.rotate(Math.atan2(a.hand[1]-a.wrist[1],a.hand[0]-a.wrist[0])-Math.PI/2);shape(c,[[-8,-6],[-10,3],[-8,13],[-3,16],[2,15],[7,12],[9,6],[13,3],[12,-2],[8,-1],[7,-8]],gcol[1],sil?null:'#435359',.65);if(!sil){c.fillStyle='#344b55';c.fillRect(-8,-8,16,4);for(let i=0;i<3;i++){c.fillStyle='#eef1e8';c.fillRect(-6+i*4,4,2,7);}}c.restore();}else{bone(a.wrist,a.hand,5.5,5.8,p.skin);ellipse(c,...a.hand,5.7,6.5,p.skin[1]);}c.restore();}
  leg(r.farLeg,true);arm(r.farArm,true);leg(r.nearLeg,false);
  // Filled torso spans shoulder and pelvis. Curved athletic outline, narrower waist, overlapping joints.
- const h=r.pelvis,s=r.chest,dx=s[0]-h[0],dy=s[1]-h[1],L=Math.hypot(dx,dy),nx=-dy/L,ny=dx/L;
+ const h=r.pelvis,s=r.chest,dx=s[0]-h[0],dy=s[1]-h[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L;
  const v=(o,w)=>[o[0]+nx*w,o[1]+ny*w];const waist=[mix(h[0],s[0],.25),mix(h[1],s[1],.25)];
  const top0=v(s,-24),top1=v(s,24),bottom0=v(h,-17),bottom1=v(h,17),w0=v(waist,-16),w1=v(waist,17);
  const g=c.createLinearGradient(...top0,...top1);g.addColorStop(0,p.shirt[2]);g.addColorStop(.52,p.shirt[1]);g.addColorStop(1,p.shirt[0]);
