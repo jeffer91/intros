@@ -38,6 +38,9 @@ El motor principal utiliza Three.js WebGL2 con estadio, geometría, sombras, luc
 - Biblioteca de clips por sesión, selección de coincidencia por postura inicial y velocidad, edición de objetivos IK y guardado de poses clave. No es motion matching de un videojuego con transiciones en tiempo real. Exporta los clips JSON para conservarlos.
 - Respuesta física contra postes y travesaño y red; los contactos con jugadores siguen coreografiados. Los modelos profesionales y capturas no se incluyen por motivos de licencias y disponibilidad. Los cuatro estilos se aplican al personaje procedural; modelos importados conservan sus materiales.
  
+### Ajustes 0.9.1
+Normales suavizadas en la geometría procedural, estado visible del renderer, lectura de fotogramas de video más robusta y detección de colisión del balón con cápsulas de torso, cabeza, brazos y piernas del portero durante remates. La simulación no cubre todas las colisiones entre jugadores. Pruebas de importación GLB y BVH con archivos sintéticos.
+ 
 ## Windows
 El proyecto Electron incluye el instalador NSIS, conversión MP4 H.264/AAC con FFmpeg y actualizador electron-updater. Para compilar localmente: instala Node.js 22, ejecuta npm install y npm run dist. El instalador quedará en dist si la compilación termina correctamente. El workflow de GitHub Actions valida Chromium, compila Windows y publica un release con el EXE y latest.yml. Si no se dispara por un commit, usa Actions → Validar y publicar Windows → Run workflow (main). Incrementa version en package.json para cada versión publicada. Las actualizaciones se buscan con el botón Actualizar, se descargan y solicitan reiniciar; solo funciona desde una instalación publicada. Las compilaciones sin certificado de firma pueden generar advertencias de Windows SmartScreen.
 
