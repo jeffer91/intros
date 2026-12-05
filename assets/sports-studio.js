@@ -8,17 +8,17 @@ const variants={classic:'Clásica',left:'Perfil contrario',quick:'Explosiva',con
 const names=Object.keys(S.actor('run','player',0,180).nodes);
 const segments=[['pelvis','lumbar1'],['lumbar1','lumbar2'],['lumbar2','thorax'],['thorax','chest'],['chest','neck'],['neck','head']];
 for(const k of ['R','L']){segments.push(['pelvis',k+'Hip'],[k+'Hip',k+'Knee'],[k+'Knee',k+'Ankle'],[k+'Ankle',k+'Foot'],[k+'Foot',k+'Toe'],['chest',k+'Clavicle'],[k+'Clavicle',k+'Shoulder'],[k+'Shoulder',k+'Elbow'],[k+'Elbow',k+'Wrist'],[k+'Wrist',k+'Palm']);for(let f=0;f<5;f++)segments.push([k+'Palm',k+'Finger'+f+'_0'],[k+'Finger'+f+'_0',k+'Finger'+f+'_1'],[k+'Finger'+f+'_1',k+'Finger'+f+'_2']);}
-function physics(start,velocity,spin,seconds){
- const r=13.5,dt=1/120,p=start.slice(),v=velocity.slice(),w=spin.slice();let remaining=clamp(seconds,0,4),bounces=0;
+function physics(start,velocity,spin,seconds,goal=false){
+ const r=13.5,dt=1/120,p=start.slice(),v=velocity.slice(),w=spin.slice();let remaining=clamp(seconds,0,4),bounces=0,net=false;
  while(remaining>1e-8){const h=Math.min(remaining,dt),ground=p[1]<=r+.02&&Math.abs(v[1])<8;
   const drag=ground?.6:.00036,mag=ground?[0,0,0]:mul(cross(w,v),.0024),speed=len(v);
   v[0]+=(mag[0]-drag*(ground?1:speed)*v[0])*h;v[2]+=(mag[2]-drag*(ground?1:speed)*v[2])*h;
   v[1]+=ground?0:(-1080+mag[1]-drag*speed*v[1])*h;
-  for(let i=0;i<3;i++){p[i]+=v[i]*h;w[i]*=Math.exp(-.20*h);}
+  const prevX=p[0];for(let i=0;i<3;i++){p[i]+=v[i]*h;w[i]*=Math.exp(-.20*h);}if(goal&&!net&&prevX<310&&p[0]>=310&&p[1]<100-13.5&&Math.abs(p[2])<75-13.5){net=true;v[0]*=.18;v[1]*=.35;v[2]*=.35;}if(net&&p[0]>329){p[0]=329;v[0]=0;}
   if(p[1]<r){p[1]=r;if(v[1]<-45){v[1]*=-.48;v[0]*=.85;v[2]*=.85;bounces++;}else v[1]=0;}
   if(ground){p[1]=r;v[1]=0;if(Math.hypot(v[0],v[2])<2){v[0]=0;v[2]=0;}}
   remaining-=h;
- }return {position:p,velocity:v,spin:w,bounces};
+ }return {position:p,velocity:v,spin:w,bounces,net};
 }
 function mapWorld(a,fn){a.nodes=Object.fromEntries(Object.entries(a.nodes).map(([k,v])=>[k,fn(v)]));for(const k of ['root','pelvis','chest','neck','head'])a[k]=fn(a[k]);a.legs=a.legs.map(l=>Object.fromEntries(Object.entries(l).map(([k,v])=>[k,fn(v)])));a.arms=a.arms.map(l=>Object.fromEntries(Object.entries(l).map(([k,v])=>[k,fn(v)])));return a;}
 function syncNodes(a){for(const k of ['root','pelvis','chest','neck','head'])a[k]=a.nodes[k];a.legs=['R','L'].map(k=>({hip:a.nodes[k+'Hip'],knee:a.nodes[k+'Knee'],ankle:a.nodes[k+'Ankle'],toe:a.nodes[k+'Toe']}));a.arms=['R','L'].map(k=>({shoulder:a.nodes[k+'Shoulder'],elbow:a.nodes[k+'Elbow'],wrist:a.nodes[k+'Wrist'],hand:a.nodes[k+'Palm']}));return a;}
@@ -50,25 +50,25 @@ function makeFrame(s,t,X,ground,clip=null){
  const inputClip=clip&&clip.role===s.actor&&clip.action===s.action;
  if(inputClip)sampleClip(clip,q,a);
  const key=s.editNode||'none',offset=['editX','editY','editZ'].map(k=>clamp(Number(s[k])||0,-18,18));edit(a,key,offset);
- let ball=f.ballWorld?.slice()||null,velocity=null,bounces=0,impact=f.impact;
+ let ball=f.ballWorld?.slice()||null,velocity=null,bounces=0,net=false,impact=f.impact,limbSpeed=null;
  if(impact&&ball){
  const hit=impact.t,role=s.actor,action=s.action,reference=S.scene(s,hit,X,ground),actor=impact.part==='defender foot'?reference.b?.world:reference.a.world;
  if(inputClip&&actor===reference.a.world)sampleClip(clip,hit,actor);if(actor===reference.a.world)edit(actor,key,offset);
  let center=impact.point.slice();
- if(actor){if(impact.part==='head')center=add(actor.head,[19*Math.cos(actor.heading),9,19*Math.sin(actor.heading)]);else if(impact.part==='gloves')center=S.handContact(actor);else if(action==='bicycle')center=add(actor.legs[0].toe,[9,0,0]);else center=S.footContact(actor,0);}
+ if(actor){if(impact.part==='head')center=add(actor.head,[19*Math.cos(actor.heading),9,19*Math.sin(actor.heading)]);else if(impact.part==='gloves')center=S.handContact(actor);else if(['bicycle','volley'].includes(action))center=add(actor.legs[0].toe,[9,0,0]);else center=S.footContact(actor,0);}
  if(q>=hit&&['strike','clear','parry'].includes(f.event)){
  const isHeader=action==='header'||s.interaction==='air',clear=f.event==='clear',parry=f.event==='parry',strength=clamp(Number(s.power)||75,20,100)/75;
  const sign=s.interaction==='slide'?-1:1,direction=wide?125:compact?-55:25;
- const vx=(clear?340:parry?390:isHeader?440:630)*strength*sign,vy=(clear?100:parry?245:isHeader?235:280)*strength*(compact?.55:wide?1.2:1),vz=direction*strength;
+ const dt=.012,referenceAt=t=>{const v=S.scene(s,clamp(t),X,ground),a=impact.part==='defender foot'?v.b?.world:v.a.world;if(!a)return center;if(inputClip&&a===v.a.world)sampleClip(clip,clamp(t),a);if(a===v.a.world)edit(a,key,offset);return impact.part==='head'?a.head:impact.part==='gloves'?S.handContact(a):a.legs[0].toe;};limbSpeed=len(sub(referenceAt(hit+dt),referenceAt(hit-dt)))/(2*dt*1.65);const factor=clamp(.7+limbSpeed/850,.7,1.40),pass=action==='pass';const vx=(clear?340:parry?390:isHeader?440:pass?300:630)*strength*factor*sign,vy=(clear?100:parry?245:isHeader?235:pass?22:280)*strength*factor*(compact?.55:wide?1.2:1),vz=direction*strength;
  // Launch speeds are tuned to the virtual pitch units; gravity and rebound are integrated at 120 Hz.
- const elapsed=(q-hit)*1.65,spin=[0,clamp(Number(s.spin)||0,-100,100)*.5,18],result=physics(center,[vx,vy,vz],spin,elapsed);ball=result.position;velocity=result.velocity;bounces=result.bounces;
- }else if(q<hit){const factor=(action==='shoot'||action==='slide')?1:clamp(q/hit);ball=add(ball,mul(sub(center,impact.point),factor));}
+ const elapsed=(q-hit)*1.65,spin=[0,clamp(Number(s.spin)||0,-100,100)*.5,18],result=physics(center,[vx,vy,vz],spin,elapsed,['shoot','header','bicycle','volley'].includes(action)&&s.opponent!=='keeper');ball=result.position;velocity=result.velocity;bounces=result.bounces;net=result.net;
+ }else if(q<hit){const factor=(['shoot','pass','slide'].includes(action))?1:clamp(q/hit);ball=add(ball,mul(sub(center,impact.point),factor));}
  else if(f.event==='catch')ball=S.handContact(a);
  impact={...impact,point:center};
  }
  if(wide||compact){const shift=(wide?1.30:.72)-1;const fn=(actor)=>{const z=actor.pelvis[2]*shift;return mapWorld(actor,p=>[p[0],p[1],p[2]+z]);};fn(a);if(b)fn(b);if(ball)ball[2]*=1+shift;if(impact)impact={...impact,point:[impact.point[0],impact.point[1],impact.point[2]*(1+shift)]};}
  if(mirror){mapWorld(a,trans);a.heading=-a.heading;if(b){mapWorld(b,trans);b.heading=-b.heading;}if(ball)ball=trans(ball);if(velocity)velocity=trans(velocity);if(impact)impact={...impact,point:trans(impact.point)};}
- return {...f,a:{...f.a,world:a},b:b?{...f.b,world:b}:null,ballWorld:ball,velocity,bounces,impact,q,clip:!!inputClip};
+ return {...f,a:{...f.a,world:a},b:b?{...f.b,world:b}:null,ballWorld:ball,velocity,bounces,net,limbSpeed,impact,q,clip:!!inputClip};
 }
 function exportClip(s,X,ground,clip=null){return {schema:'11records-joints-v1',role:s.actor,action:s.action,frames:Array.from({length:121},(_,i)=>{const t=i/120,a=makeFrame(s,t,X,ground,clip).a.world;return {t,heading:a.heading,nodes:a.nodes};})};}
 function diagnostics(a){const lengths=[];for(const l of a.legs){lengths.push(Math.abs(len(sub(l.hip,l.knee))-52),Math.abs(len(sub(l.knee,l.ankle))-51));}for(const l of a.arms)lengths.push(Math.abs(len(sub(l.shoulder,l.elbow))-34),Math.abs(len(sub(l.elbow,l.wrist))-32));const com=add(mul(a.pelvis,.62),mul(a.chest,.38));return {maxBoneError:Math.max(...lengths),com,support:a.legs.map(l=>l.ankle[1]<12),minAnkle:Math.min(...a.legs.map(l=>l.ankle[1]))};}
