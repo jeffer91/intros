@@ -143,16 +143,16 @@ const BIKE=Object.freeze({cross:.14,jump:.48,hit:.62,goal:.85,land:.79,corner:[F
 function bicycleActor(t){
  t=clamp(t);const D=PI/180,heading=PI;
  const K=(values)=>curve(t,values),root=[BIKE.strikerX+K([[0,-12],[.38,-12],[.48,0],[.62,53],[.79,121],[1,125]]),K([[0,109],[.38,109],[.46,91],[.50,115],[.56,161],[.62,169],[.69,120],[.79,41],[.87,40],[1,57]]),0];
- const lean=K([[0,0],[.39,0],[.46,-14],[.51,-32],[.56,-62],[.62,-86],[.69,-98],[.79,-84],[.87,-69],[1,-40]])*D;
+ const lean=K([[0,0],[.39,0],[.46,-14],[.51,-32],[.56,-62],[.62,-86],[.69,-98],[.74,-104],[.79,-93],[.87,-69],[1,-40]])*D;
  const local=p=>yaw(p,heading),spine=local([Math.sin(lean),Math.cos(lean),0]),front=local([Math.cos(lean),-Math.sin(lean),0]),side=local([0,0,1]);
  const pelvis=root,chest=add(root,mul(spine,66)),neck=add(chest,mul(spine,12)),head=add(neck,mul(spine,21)),nodes={root:[root[0],0,0],pelvis,lumbar1:add(root,mul(spine,16)),lumbar2:add(root,mul(spine,33)),thorax:add(root,mul(spine,50)),chest,neck,head,jaw:add(head,add(mul(front,10),mul(spine,-12)))};
  const legs=[],arms=[],flexions=[],support=[];
  const thighs=[
- [[0,8],[.38,8],[.46,36],[.50,38],[.55,72],[.58,120],[.62,195],[.67,220],[.73,105],[.79,35],[.87,15],[1,5]],
- [[0,8],[.38,8],[.46,50],[.50,91],[.55,135],[.58,100],[.62,40],[.67,15],[.73,38],[.79,61],[.87,40],[1,24]]];
+ [[0,8],[.38,8],[.46,36],[.50,38],[.55,72],[.58,120],[.62,195],[.67,220],[.73,145],[.79,120],[.87,105],[1,85]],
+ [[0,8],[.38,8],[.46,50],[.50,91],[.55,135],[.58,100],[.62,40],[.67,15],[.73,80],[.79,108],[.87,100],[1,95]]];
  const bends=[
- [[0,16],[.38,16],[.46,61],[.50,75],[.55,98],[.58,72],[.62,9],[.67,30],[.73,85],[.79,67],[.87,40],[1,24]],
- [[0,16],[.38,16],[.46,77],[.50,78],[.55,84],[.58,75],[.62,63],[.67,43],[.73,75],[.79,105],[.87,65],[1,45]]];
+ [[0,16],[.38,16],[.46,61],[.50,75],[.55,98],[.58,72],[.62,9],[.67,30],[.73,85],[.79,90],[.87,75],[1,80]],
+ [[0,16],[.38,16],[.46,77],[.50,78],[.55,84],[.58,75],[.62,63],[.67,43],[.73,75],[.79,96],[.87,80],[1,90]]];
  for(let i=0;i<2;i++){const k=i?'L':'R',sign=i?-1:1,hip=add(root,mul(side,sign*12)),angle=K(thighs[i])*D,bend=clamp(K(bends[i]),5,120)*D;
  // Knee bends only backward relative to its own thigh; no sign flip near inversion.
  const dir=a=>local([Math.sin(a),-Math.cos(a),0]),knee=add(hip,mul(dir(angle),52)),ankle=add(knee,mul(dir(angle-bend),51)),toe=add(ankle,mul(dir(angle-bend+PI/2),20));
