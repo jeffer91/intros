@@ -50,6 +50,9 @@ Unidad común: 120 unidades por metro; campo 105 × 68 m, arco de 7,32 × 2,44 m
 ### 0.10.1
 Corte de cámara después del impacto para mostrar la llegada del balón, mejor encuadre vertical y protección del editor/exportador de clips frente a secuencias de varios jugadores. La variante de perfil contrario refleja los pases. Las dimensiones se verifican con tolerancia numérica.
 
+## 0.11.0 — Edición exclusiva de chilena
+Se bloquean las otras jugadas y se retiran sus controles de la interfaz; el código previo se conserva para compatibilidad. Los proyectos no se borran. Dos futbolistas, centro real desde córner y remate de espaldas a portería; rodillas por cinemática directa, rostro y cabello procedurales, movimiento secundario de camiseta e iluminación progresiva. WebGL requerido para las tomas completas. El balón sigue una trayectoria balística coreografiada, no una simulación de contacto universal. Duración 8 s, logo opcional desactivado por defecto. Se conserva música y exportación.
+
 ## Windows
 El proyecto Electron incluye el instalador NSIS, conversión MP4 H.264/AAC con FFmpeg y actualizador electron-updater. Para compilar localmente: instala Node.js 22, ejecuta npm install y npm run dist. El instalador quedará en dist si la compilación termina correctamente. El workflow de GitHub Actions valida Chromium, compila Windows y publica un release con el EXE y latest.yml. Si no se dispara por un commit, usa Actions → Validar y publicar Windows → Run workflow (main). Incrementa version en package.json para cada versión publicada. Las actualizaciones se buscan con el botón Actualizar, se descargan y solicitan reiniciar; solo funciona desde una instalación publicada. Las compilaciones sin certificado de firma pueden generar advertencias de Windows SmartScreen.
 

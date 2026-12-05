@@ -29,12 +29,18 @@ function geometry(a,style='realistic',accent='#eac24b',opponent=false){
  for(let i=0;i<rings.length-1;i++)for(let j=0;j<N;j++)face([rings[i][j],rings[i][(j+1)%N],rings[i+1][(j+1)%N],rings[i+1][j]],materials[Math.min(i,materials.length-1)]);
  for(let j=0;j<N;j++){face([points[0],rings[0][(j+1)%N],rings[0][j]],materials[0]);face([points.at(-1),rings.at(-1)[j],rings.at(-1)[(j+1)%N]],materials.at(-1));}}
  function ellipsoid(center,radii,col,axes=[forward,up,side],N=12,M=7){const rings=[];for(let i=0;i<=M;i++){const t=-PI/2+PI*i/M;rings.push(Array.from({length:N},(_,j)=>{const f=2*PI*j/N;return add(center,add(add(mul(axes[0],radii[0]*Math.cos(t)*Math.cos(f)),mul(axes[1],radii[1]*Math.sin(t))),mul(axes[2],radii[2]*Math.cos(t)*Math.sin(f))));}));}for(let i=0;i<M;i++)for(let j=0;j<N;j++)face([rings[i][j],rings[i][(j+1)%N],rings[i+1][(j+1)%N],rings[i+1][j]],col);}
- const hip=a.pelvis,chest=a.chest,neck=a.neck,head=a.head;
- tube([add(hip,mul(up,-10)),hip,lerp(hip,chest,.34),lerp(hip,chest,.68),chest,lerp(chest,neck,.6)],[[18,12],[21,15],[17,12],[23,14],[25,13],[9,8]],[p.shorts,p.shirt,p.shirt,p.shirt,p.shirt],side,16);
+ const hip=a.pelvis,chest=a.chest,neck=a.neck,head=a.head,cloth=a.clothMotion||0;
+ if(a.action==='bicycle'||a.action==='corner'){
+ tube([add(hip,mul(up,-12)),hip,lerp(hip,chest,.21)],[[18,13],[21,15],[20,14]],[p.shorts,p.shorts],side,16);
+ // Hem and chest rings shift and bulge with the turn, producing secondary fabric motion.
+ const ripple=cloth*Math.sin(a.t*31),hem=add(add(hip,mul(up,7+2*ripple)),mul(forward,3*cloth));
+ tube([hem,add(lerp(hip,chest,.26),mul(side,2*ripple)),lerp(hip,chest,.45),add(lerp(hip,chest,.68),mul(forward,-2*cloth)),chest,lerp(chest,neck,.56)],[[22+2*cloth,16+2*ripple],[21+cloth,15],[18,14+cloth],[24,15],[25,14],[10,9]],[p.shirt,p.shirt,p.shirt,p.shirt,p.shirt],side,20);
+ tube([lerp(chest,neck,.30),lerp(chest,neck,.62)],[[13,10],[10,8]],[p.trim],side,16);
+ }else tube([add(hip,mul(up,-10)),hip,lerp(hip,chest,.34),lerp(hip,chest,.68),chest,lerp(chest,neck,.6)],[[18,12],[21,15],[17,12],[23,14],[25,13],[9,8]],[p.shorts,p.shirt,p.shirt,p.shirt,p.shirt],side,16);
  tube([chest,neck,lerp(neck,head,.5)],[8,7,7],[p.skin,p.skin],side,10);
- const hUp=unit(sub(head,neck),up),hFront=unit(cross(hUp,side),forward);const hAxes=[hFront,hUp,side];
- ellipsoid(head,[13.8,19,13.2],p.skin,hAxes,14,9);ellipsoid(add(head,mul(hUp,8)),[14.2,13,13.7],p.hair,hAxes,14,6);
- ellipsoid(add(head,add(mul(hFront,12.5),mul(hUp,-2))),[4,4.8,3.5],p.skin,hAxes,8,5);
+ const hUp=a.faceUp||unit(sub(head,neck),up),hFront=a.faceForward||unit(cross(hUp,side),forward);const hAxes=[hFront,hUp,side];
+ if(a.action==='bicycle'||a.action==='corner'){ellipsoid(head,[13,18,12.8],p.skin,hAxes,20,12);ellipsoid(add(head,add(mul(hUp,-10),mul(hFront,3))),[11,8,10.6],p.skin,hAxes,16,8);ellipsoid(add(head,add(mul(hFront,10.5),mul(hUp,-11))),[5.5,5.4,6.1],p.skin,hAxes,12,7);ellipsoid(add(head,add(mul(hUp,11),mul(hFront,-3))),[13.6,10.6,13.4],p.hair,hAxes,20,10);for(let j=0;j<5;j++){const f=(j-2)*3.2;ellipsoid(add(head,add(mul(hUp,17+Math.sin(j)*1.8),add(mul(hFront,1.5+j*.65),mul(side,f)))),[7.5,4.1+j*.25,4.2],p.hair,hAxes,10,6);}ellipsoid(add(head,add(mul(hFront,-9),mul(hUp,2))),[5.4,12,11.8],p.hair,hAxes,14,7);}else{ellipsoid(head,[13.8,19,13.2],p.skin,hAxes,14,9);ellipsoid(add(head,mul(hUp,8)),[14.2,13,13.7],p.hair,hAxes,14,6);}
+ ellipsoid(add(head,add(mul(hFront,12.5),mul(hUp,-2))),[4.8,4.8,3.4],p.skin,hAxes,10,6);
  for(const sign of [-1,1]){ellipsoid(add(head,add(mul(side,sign*6.2),add(mul(hFront,12),mul(hUp,1)))),[1.3,1.25,2.3],p.eye,hAxes,8,4);ellipsoid(add(head,mul(side,sign*13)),[3,5,2.5],p.skin,hAxes,8,4);}
  for(let i=0;i<2;i++){
  const l=a.legs[i],arm=a.arms[i],k=i===0?'R':'L';
